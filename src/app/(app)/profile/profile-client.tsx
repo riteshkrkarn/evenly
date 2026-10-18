@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { logoutAction, type ActionResult } from "@/actions/auth";
 import { updateProfileAction } from "@/actions/profile";
-import type { ActionResult } from "@/actions/auth";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/card";
@@ -64,6 +64,11 @@ export default function ProfileClient({
           </Button>
         </form>
       </Card>
+      <form action={logoutAction}>
+        <Button type="submit" variant="secondary">
+          Log out
+        </Button>
+      </form>
     </div>
   );
 }

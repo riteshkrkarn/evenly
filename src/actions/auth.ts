@@ -196,8 +196,17 @@ export async function requestPasswordResetAction(
     "If an account exists for that email, we’ve sent a reset link. Check your inbox and spam folder.";
   const user = await db.select().from(users).where(eq(users.email, email)).get();
   if (!user) {
+    console.log("[password-reset] no user for email", {
+      email: email.includes("@")
+        ? `${email.slice(0, 2)}***@${email.split("@")[1]}`
+        : "***",
+    });
     return { success: generic };
   }
+
+  console.log("[password-reset] user found, creating token", {
+    userId: user.id,
+  });
 
   await db
     .delete(passwordResetTokens)
@@ -212,15 +221,24 @@ export async function requestPasswordResetAction(
     createdAt: new Date(),
   });
 
-  const { sendEmail, isEmailConfigured, appOrigin } = await import(
+  const { sendEmail, isEmailConfigured, appOrigin, maskEmail } = await import(
     "@/lib/email"
   );
-  const link = `${appOrigin()}/reset-password?token=${token}`;
+  const origin = appOrigin();
+  const link = `${origin}/reset-password?token=${token}`;
+  console.log("[password-reset] prepared link", {
+    origin,
+    hasAppUrl: Boolean(process.env.APP_URL?.trim()),
+    hasVercelUrl: Boolean(process.env.VERCEL_URL?.trim()),
+    email: maskEmail(email),
+    tokenPrefix: token.slice(0, 8),
+  });
   if (process.env.NODE_ENV !== "production") {
-    console.log("[password-reset]", link);
+    console.log("[password-reset] full link (dev only)", link);
   }
 
   if (!isEmailConfigured()) {
+    console.warn("[password-reset] email not configured (no RESEND_API_KEY)");
     return {
       error:
         "Password reset email isn’t configured yet. Add RESEND_API_KEY to your environment.",
@@ -234,6 +252,10 @@ export async function requestPasswordResetAction(
     html: `<p>Reset your password with this link (expires in 1 hour):</p><p><a href="${link}">${link}</a></p><p>If you didn’t request this, you can ignore this email.</p>`,
   });
   if (!sent.ok) {
+    console.error("[password-reset] send failed", {
+      email: maskEmail(email),
+      error: sent.error,
+    });
     return {
       error:
         sent.error ??
@@ -241,6 +263,7 @@ export async function requestPasswordResetAction(
     };
   }
 
+  console.log("[password-reset] email sent ok", { email: maskEmail(email) });
   return { success: generic };
 }
 

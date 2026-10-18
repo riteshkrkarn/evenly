@@ -10,6 +10,7 @@ import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
+import { BrandMark } from "@/components/brand-mark";
 
 const initial: ActionResult = {};
 
@@ -26,13 +27,10 @@ export default function RegisterPage() {
       }}
     >
       <Card className="w-full max-w-md">
-        <p className="text-xl font-extrabold tracking-tight text-ink">
-          Evenly
-          <span className="mt-1.5 block h-0.5 w-10 bg-primary" aria-hidden />
-        </p>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">Create account</h1>
+        <BrandMark />
+        <h1 className="mt-6 text-2xl font-semibold tracking-tight">Create account</h1>
         <p className="mt-1 text-sm text-muted">
-          Start splitting with your people — private to your groups.
+          Start splitting with your people. Private to your groups.
         </p>
         <form action={action} className="mt-6 space-y-4">
           <input type="hidden" name="avatarId" value={avatarId} />

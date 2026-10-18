@@ -40,7 +40,7 @@ export default function AnalyticsCharts({
     <div className="space-y-6">
       <PageHeader
         title="Insights"
-        description={`Where shared money goes — amounts in ${currency}.`}
+        description={`Where shared money goes. Amounts in ${currency}.`}
       />
       {empty ? (
         <EmptyState

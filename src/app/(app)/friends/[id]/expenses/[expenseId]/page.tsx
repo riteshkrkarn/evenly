@@ -182,7 +182,7 @@ export default async function FriendExpenseDetailPage({
             <ul className="mt-1 text-sm">
               {payers.map((p) => (
                 <li key={p.id}>
-                  {nameById[p.userId]} — {formatMoney(p.amount, expense.currency)}
+                  {nameById[p.userId]}: {formatMoney(p.amount, expense.currency)}
                 </li>
               ))}
             </ul>
@@ -192,7 +192,7 @@ export default async function FriendExpenseDetailPage({
             <ul className="mt-1 text-sm">
               {splits.map((s) => (
                 <li key={s.id}>
-                  {nameById[s.userId]} — {formatMoney(s.amount, expense.currency)}
+                  {nameById[s.userId]}: {formatMoney(s.amount, expense.currency)}
                 </li>
               ))}
             </ul>

@@ -105,7 +105,7 @@ export function NotificationList({
             >
               <div className="min-w-0 flex-1 text-sm text-ink">
                 <span className="font-medium">{n.title}</span>
-                <span className="text-muted"> — {n.body}</span>
+                <span className="text-muted">. {n.body}</span>
                 {(showGroupActions || showFriendActions) && (
                   <NotificationActions type={n.type} href={n.href} />
                 )}

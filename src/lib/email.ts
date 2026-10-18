@@ -16,6 +16,20 @@ function resolveApiKey(): string | null {
   return raw;
 }
 
+/** Mask for logs: keep domain, hide local part. */
+export function maskEmail(email: string): string {
+  const at = email.indexOf("@");
+  if (at <= 0) return "***";
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  const tip = local.slice(0, Math.min(2, local.length));
+  return `${tip}***@${domain}`;
+}
+
+function resolveFrom(): string {
+  return process.env.EMAIL_FROM?.trim() || "Evenly <onboarding@resend.dev>";
+}
+
 function humanizeResendError(status: number, body: string): string {
   const lower = body.toLowerCase();
   if (
@@ -37,14 +51,20 @@ function humanizeResendError(status: number, body: string): string {
 /** Sends via Resend when configured. Never throws — missing/invalid key is a no-op. */
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
   const apiKey = resolveApiKey();
+  const from = resolveFrom();
+  const toMasked = maskEmail(input.to);
+
+  console.log("[email] send attempt", {
+    to: toMasked,
+    from,
+    subject: input.subject,
+    hasApiKey: Boolean(apiKey),
+    apiKeyLen: apiKey?.length ?? 0,
+    origin: appOrigin(),
+  });
+
   if (!apiKey) {
-    if (process.env.NODE_ENV !== "production") {
-      console.log(
-        "[email] skipped (no RESEND_API_KEY):",
-        input.to,
-        input.subject
-      );
-    }
+    console.warn("[email] skipped — RESEND_API_KEY missing or empty");
     return {
       ok: false,
       error:
@@ -60,21 +80,43 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM?.trim() || "Evenly <onboarding@resend.dev>",
+        from,
         to: input.to,
         subject: input.subject,
         text: input.text,
         ...(input.html ? { html: input.html } : {}),
       }),
     });
+    const body = await res.text().catch(() => "");
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      console.error("[email] resend failed", res.status, body);
+      console.error("[email] resend rejected", {
+        status: res.status,
+        to: toMasked,
+        from,
+        body: body.slice(0, 1000),
+      });
       return { ok: false, error: humanizeResendError(res.status, body) };
     }
+
+    let id: string | undefined;
+    try {
+      id = (JSON.parse(body) as { id?: string }).id;
+    } catch {
+      /* ignore */
+    }
+    console.log("[email] resend accepted", {
+      status: res.status,
+      id,
+      to: toMasked,
+      from,
+    });
     return { ok: true };
   } catch (err) {
-    console.error("[email] send failed", err);
+    console.error("[email] send threw", {
+      to: toMasked,
+      from,
+      err: err instanceof Error ? err.message : String(err),
+    });
     return {
       ok: false,
       error:

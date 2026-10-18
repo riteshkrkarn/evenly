@@ -66,7 +66,7 @@ export function BalanceList({
 }) {
   if (summaries.length === 0) {
     return (
-      <p className="text-sm text-muted">No balances yet — add an expense.</p>
+      <p className="text-sm text-muted">No balances yet. Add an expense.</p>
     );
   }
 
@@ -134,7 +134,7 @@ export function BalanceList({
                 Between you and each member
               </p>
               <p className="mb-2 text-xs text-muted">
-                You only see your own pairs. Pay part when you owe — leftover
+                You only see your own pairs. Pay part when you owe. The leftover
                 stays.
               </p>
               <ul className="divide-y divide-border overflow-hidden rounded-sm border border-border">

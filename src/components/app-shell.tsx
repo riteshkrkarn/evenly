@@ -3,8 +3,10 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { logoutAction } from "@/actions/auth";
 import { AvatarDisplay } from "@/components/avatar-display";
+import { BrandMark } from "@/components/brand-mark";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { NavbarControls } from "@/components/navbar-controls";
+import { PrimaryNav } from "@/components/primary-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,13 +15,9 @@ import {
   getPendingInviteIdsForEmail,
 } from "@/lib/group-data";
 
-const nav = [
-  { href: "/dashboard", label: "Home" },
-  { href: "/friends", label: "Friends" },
+const more = [
   { href: "/transfers", label: "Transfers" },
-  { href: "/activity", label: "Activity" },
   { href: "/analytics", label: "Insights" },
-  { href: "/profile", label: "Profile" },
 ] as const;
 
 async function NavbarData({
@@ -69,32 +67,27 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-bg text-ink">
       <header
-        className="sticky top-0 z-30 border-b border-border bg-surface"
+        className="sticky top-0 z-30 border-b border-border bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2.5 sm:gap-3 sm:py-3">
-          <Link
-            href="/dashboard"
-            className="shrink-0 text-lg font-extrabold tracking-tight text-ink"
-          >
-            Evenly
-            <span className="mt-0.5 block h-0.5 w-8 bg-primary" aria-hidden />
+          <Link href="/dashboard" className="shrink-0">
+            <BrandMark />
           </Link>
 
-          <nav
-            className="ml-2 hidden items-center gap-0.5 md:flex"
-            aria-label="Primary"
-          >
-            {nav.map((item) => (
+          <PrimaryNav className="ml-2 hidden md:flex" />
+
+          <div className="ml-2 hidden items-center gap-3 lg:flex">
+            {more.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-sm px-3 py-2 text-sm font-medium text-muted transition-colors duration-150 hover:bg-bg hover:text-ink"
+                className="text-sm text-muted hover:text-ink"
               >
                 {item.label}
               </Link>
             ))}
-          </nav>
+          </div>
 
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
             <ThemeToggle />

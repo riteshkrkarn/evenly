@@ -64,7 +64,7 @@ export default function FriendsClient({
       {friends.length === 0 ? (
         <EmptyState
           title="No friends yet"
-          description="Add someone by email — they must already have an account."
+          description="Add someone by email. They must already have an account."
         />
       ) : (
         <div>

@@ -199,7 +199,7 @@ export default async function ExpenseDetailPage({
             <ul className="mt-1 text-sm">
               {payers.map((p) => (
                 <li key={p.id}>
-                  {nameById[p.userId]} — {formatMoney(p.amount, expense.currency)}
+                  {nameById[p.userId]}: {formatMoney(p.amount, expense.currency)}
                 </li>
               ))}
             </ul>
@@ -209,7 +209,7 @@ export default async function ExpenseDetailPage({
             <ul className="mt-1 text-sm">
               {splits.map((s) => (
                 <li key={s.id}>
-                  {nameById[s.userId]} — {formatMoney(s.amount, expense.currency)}
+                  {nameById[s.userId]}: {formatMoney(s.amount, expense.currency)}
                 </li>
               ))}
             </ul>
@@ -257,7 +257,7 @@ export default async function ExpenseDetailPage({
         <h2 className="mb-3 font-semibold">Receipt & itemization</h2>
         {receipt && (
           <div className="mb-3 text-sm">
-            <p>Merchant: {receipt.merchant ?? "—"}</p>
+            <p>Merchant: {receipt.merchant ?? "Not listed"}</p>
             <p>Scanned total: {receipt.total}</p>
             {receipt.filePath && receipt.filePath !== "none" && (
               <a
@@ -270,7 +270,7 @@ export default async function ExpenseDetailPage({
             <ul className="mt-2">
               {items.map((i) => (
                 <li key={i.id}>
-                  {i.name} × {i.quantity} — {i.price}
+                  {i.name} × {i.quantity}: {i.price}
                   {i.assignedToUserId
                     ? ` → ${nameById[i.assignedToUserId] ?? i.assignedToUserId}`
                     : ""}

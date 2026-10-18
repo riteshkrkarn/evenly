@@ -24,7 +24,7 @@ export const PasswordInput = React.forwardRef<
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted transition-colors duration-150 hover:text-ink"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-2xl text-muted transition-colors duration-150 hover:text-ink"
       >
         {visible ? (
           <EyeOff className="h-4 w-4" strokeWidth={2} />

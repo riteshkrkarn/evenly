@@ -1,17 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Azeret_Mono } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { PublicThemeToggle } from "@/components/public-theme-toggle";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const azeret = Azeret_Mono({
-  variable: "--font-azeret",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -26,8 +20,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f8f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1e22" },
+    { media: "(prefers-color-scheme: light)", color: "#e8eaed" },
+    { media: "(prefers-color-scheme: dark)", color: "#2c2e33" },
   ],
 };
 
@@ -52,7 +46,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${azeret.variable} h-full`}
+      className={`${schibsted.variable} h-full`}
       suppressHydrationWarning
     >
       <head>
