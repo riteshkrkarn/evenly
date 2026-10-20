@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Check, RefreshCw } from "lucide-react";
 import {
-  clearAllNotificationsAction,
   markAllNotificationsReadAction,
   markNotificationReadAction,
 } from "@/actions/notifications";
@@ -119,15 +118,6 @@ export function NavbarControls({
     });
   }
 
-  function clearAll() {
-    const ids = visible.map((n) => n.id);
-    setDismissedIds((prev) => [...new Set([...prev, ...ids])]);
-    startTransition(async () => {
-      await clearAllNotificationsAction();
-      router.refresh();
-    });
-  }
-
   return (
     <div className="flex items-center gap-0.5">
       <Button
@@ -175,24 +165,14 @@ export function NavbarControls({
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
               <p className="text-sm font-semibold">Notifications</p>
               {visible.length > 0 ? (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    className="rounded-sm px-2 py-1 text-xs font-semibold text-ink underline-offset-2 hover:underline disabled:opacity-45"
-                    disabled={pending}
-                    onClick={readAll}
-                  >
-                    Read all
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-sm px-2 py-1 text-xs font-semibold text-primary underline-offset-2 hover:underline disabled:opacity-45"
-                    disabled={pending}
-                    onClick={clearAll}
-                  >
-                    Clear all
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="rounded-sm px-2 py-1 text-xs font-semibold text-ink underline-offset-2 hover:underline disabled:opacity-45"
+                  disabled={pending}
+                  onClick={readAll}
+                >
+                  Read all
+                </button>
               ) : null}
             </div>
             <ul className="min-h-0 flex-1 overflow-y-auto">

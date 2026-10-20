@@ -35,14 +35,4 @@ export async function markAllNotificationsReadAction() {
   revalidateNotifications();
 }
 
-/** Permanently remove all notifications for the current user. */
-export async function clearAllNotificationsAction() {
-  const session = await auth();
-  if (!session?.user?.id) return;
-  await db
-    .delete(notifications)
-    .where(eq(notifications.userId, session.user.id));
-  revalidateNotifications();
-}
-
 export { sendPaymentRemindersAction };

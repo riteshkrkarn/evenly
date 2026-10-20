@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import {
-  clearAllNotificationsAction,
   markAllNotificationsReadAction,
   markNotificationReadAction,
 } from "@/actions/notifications";
@@ -55,15 +54,6 @@ export function NotificationList({
     });
   }
 
-  function clearAll() {
-    const ids = items.map((n) => n.id);
-    setDismissedIds((prev) => [...new Set([...prev, ...ids])]);
-    startTransition(async () => {
-      await clearAllNotificationsAction();
-      router.refresh();
-    });
-  }
-
   if (items.length === 0) {
     return <p className="text-sm text-muted">No new notifications</p>;
   }
@@ -78,14 +68,6 @@ export function NotificationList({
           className="rounded-sm px-2 py-1 text-xs font-semibold text-ink underline-offset-2 hover:underline disabled:opacity-45"
         >
           Read all
-        </button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={clearAll}
-          className="rounded-sm px-2 py-1 text-xs font-semibold text-primary underline-offset-2 hover:underline disabled:opacity-45"
-        >
-          Clear all
         </button>
       </div>
       <ul className="space-y-2">

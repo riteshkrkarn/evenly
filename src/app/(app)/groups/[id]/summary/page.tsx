@@ -6,7 +6,7 @@ import { BalanceList } from "@/components/balance-list";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/card";
 import { db } from "@/db";
-import { expenseSplits, expenses } from "@/db/schema";
+import { expensePayers, expenseSplits, expenses } from "@/db/schema";
 import {
   assertGroupMember,
   getGroupBalances,
@@ -88,7 +88,7 @@ export default async function GroupMonthlySummaryPage({
     sql`strftime('%Y-%m', ${expenses.date} / 1000, 'unixepoch') = ${monthKey}`
   );
 
-  const [totalRow, shareRow, categoryRows] = await Promise.all([
+  const [totalRow, shareRow, categoryRows, paidRows] = await Promise.all([
     db
       .select({
         total: sql<number>`coalesce(sum(${expenses.amount}), 0)`.mapWith(Number),
@@ -115,6 +115,18 @@ export default async function GroupMonthlySummaryPage({
       .where(monthFilter)
       .groupBy(expenses.category)
       .all(),
+    db
+      .select({
+        userId: expensePayers.userId,
+        total: sql<number>`coalesce(sum(${expensePayers.amount}), 0)`.mapWith(
+          Number
+        ),
+      })
+      .from(expensePayers)
+      .innerJoin(expenses, eq(expenses.id, expensePayers.expenseId))
+      .where(monthFilter)
+      .groupBy(expensePayers.userId)
+      .all(),
   ]);
 
   const groupTotal = totalRow?.total ?? 0;
@@ -122,6 +134,22 @@ export default async function GroupMonthlySummaryPage({
   const categories = categoryRows
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total);
+  const paidById = Object.fromEntries(paidRows.map((r) => [r.userId, r.total]));
+  const memberIds = new Set(members.map((m) => m.userId));
+  const paidByMember = [
+    ...members.map((m) => ({
+      userId: m.userId,
+      name: m.name,
+      total: paidById[m.userId] ?? 0,
+    })),
+    ...paidRows
+      .filter((r) => !memberIds.has(r.userId) && r.total > 0)
+      .map((r) => ({
+        userId: r.userId,
+        name: "Former member",
+        total: r.total,
+      })),
+  ].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
 
   const myNets = balances
     .map((s) => ({
@@ -173,6 +201,30 @@ export default async function GroupMonthlySummaryPage({
           </p>
         </Card>
       </div>
+
+      <Card>
+        <h2 className="mb-1 text-sm font-semibold text-muted">Paid by each</h2>
+        <p className="mb-3 text-xs text-muted">
+          How much of {formatMoney(groupTotal, group.currency)} each person paid.
+        </p>
+        {groupTotal <= 0 ? (
+          <p className="text-sm text-muted">No expenses this month.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {paidByMember.map((m) => (
+              <li
+                key={m.userId}
+                className="flex items-center justify-between gap-3 py-2.5 text-sm"
+              >
+                <span className="font-medium text-ink">{m.name}</span>
+                <span className="money text-ink">
+                  {formatMoney(m.total, group.currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <Card>
         <h2 className="mb-3 text-sm font-semibold text-muted">
