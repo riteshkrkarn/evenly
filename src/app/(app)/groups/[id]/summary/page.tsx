@@ -169,7 +169,7 @@ export default async function GroupMonthlySummaryPage({
       })),
     bundle.settlements.filter((s) => inMonth(s.date)),
     members.map((m) => m.userId)
-  );
+  ).filter((p) => p.userAId === userId || p.userBId === userId);
   const myNets = balances
     .map((s) => ({
       currency: s.currency,
@@ -250,11 +250,11 @@ export default async function GroupMonthlySummaryPage({
           Between each pair
         </h2>
         <p className="mb-4 text-xs text-muted">
-          Every expense and payment that moved money between two people in{" "}
+          Your expenses and payments with each person in{" "}
           {monthLabel(year, month)}.
         </p>
         {pairHistories.length === 0 ? (
-          <p className="text-sm text-muted">Nothing between members this month.</p>
+          <p className="text-sm text-muted">Nothing between you and other members this month.</p>
         ) : (
           <div className="space-y-5">
             {pairHistories.map((pair) => {
