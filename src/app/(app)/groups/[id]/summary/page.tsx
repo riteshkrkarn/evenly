@@ -278,7 +278,7 @@ export default async function GroupMonthlySummaryPage({
                                 ? `${nameA} owes ${nameB} ${formatMoney(v, cur)}`
                                 : `${nameB} owes ${nameA} ${formatMoney(-v, cur)}`
                             )
-                            .join(" · ")}
+                            .join(" Â· ")}
                     </p>
                   </div>
                   <ul className="divide-y divide-border overflow-hidden rounded-sm border border-border">
@@ -301,7 +301,7 @@ export default async function GroupMonthlySummaryPage({
                                 </Link>
                               ) : (
                                 <span className="font-medium">
-                                  Transfer{e.label !== "Payment" ? ` · ${e.label}` : ""}
+                                  Transfer{e.label !== "Payment" ? ` Â· ${e.label}` : ""}
                                 </span>
                               )}
                             </p>
@@ -309,7 +309,7 @@ export default async function GroupMonthlySummaryPage({
                               {new Date(e.date).toLocaleDateString(undefined, {
                                 timeZone: "UTC",
                               })}{" "}
-                              ·{" "}
+                              Â·{" "}
                               {e.kind === "expense"
                                 ? `${from} owes ${to}`
                                 : `${from} paid ${to}`}
