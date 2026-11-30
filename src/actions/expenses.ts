@@ -28,7 +28,8 @@ import {
   type PayerInput,
   type SplitMode,
 } from "@/lib/split-validator";
-import { CATEGORIES, CURRENCIES } from "@/lib/utils";
+import { describeExpenseForUser } from "@/lib/pair-history";
+import { CATEGORIES, CURRENCIES, formatMoney } from "@/lib/utils";
 
 type ParsedExpense = {
   description: string;
@@ -274,7 +275,17 @@ export async function createExpenseAction(
         groupId,
         type: "EXPENSE_ADDED",
         title: "New expense",
-        body: `${session.user.name} added ${description}`,
+        body: describeExpenseForUser({
+          actorName: session.user.name ?? "Someone",
+          description,
+          currency,
+          total: amount,
+          userId: m.userId,
+          payers,
+          splits,
+          nameById: Object.fromEntries(members.map((x) => [x.userId, x.name])),
+          format: formatMoney,
+        }),
         href: `/groups/${groupId}/expenses/${expenseId}`,
       });
     }
