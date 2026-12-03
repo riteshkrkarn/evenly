@@ -140,11 +140,7 @@ export function SettingsClient({
                 {m.role === "OWNER" ? " (owner)" : ""}
               </span>
               {isOwner && m.userId !== currentUserId && (
-                <form action={removeMemberAction.bind(null, groupId, m.userId)}>
-                  <Button type="submit" variant="ghost" size="sm">
-                    Remove
-                  </Button>
-                </form>
+                <RemoveMember groupId={groupId} userId={m.userId} />
               )}
             </li>
           ))}
@@ -152,11 +148,7 @@ export function SettingsClient({
       </Card>
 
       <Card className="flex flex-wrap gap-2">
-        <form action={leaveGroupAction.bind(null, groupId)}>
-          <Button type="submit" variant="outline">
-            Leave group
-          </Button>
-        </form>
+        <LeaveGroup groupId={groupId} />
         {isOwner && (
           <form action={softDeleteGroupAction.bind(null, groupId)}>
             <Button type="submit" variant="danger">
@@ -167,4 +159,14 @@ export function SettingsClient({
       </Card>
     </div>
   );
+}
+
+function RemoveMember({ groupId, userId }: { groupId: string; userId: string }) {
+  const [state, action, pending] = useActionState(removeMemberAction.bind(null, groupId, userId), initial);
+  return <form action={action}><Button type="submit" variant="ghost" size="sm" disabled={pending}>Remove</Button>{state.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}</form>;
+}
+
+function LeaveGroup({ groupId }: { groupId: string }) {
+  const [state, action, pending] = useActionState(leaveGroupAction.bind(null, groupId), initial);
+  return <form action={action}><Button type="submit" variant="outline" disabled={pending}>Leave group</Button>{state.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}</form>;
 }

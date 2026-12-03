@@ -19,6 +19,7 @@ import {
   createActivity,
   createNotification,
   getGroupMembers,
+  getGroupBalances,
   getGroupOrThrow,
 } from "@/lib/group-data";
 import { createId } from "@/lib/id";
@@ -330,16 +331,20 @@ export async function updateGroupSettingsAction(
   return { success: "Settings saved." };
 }
 
-export async function leaveGroupAction(groupId: string) {
+export async function leaveGroupAction(groupId: string, _prev: ActionResult): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Unauthorized");
   const me = await assertGroupMember(groupId, session.user.id);
+  const balances = await getGroupBalances(groupId);
+  if (balances.some((balance) => balance.debts.some((debt) => debt.fromUserId === session.user.id || debt.toUserId === session.user.id))) {
+    return { error: "Settle your group balances before leaving." };
+  }
   if (me.role === "OWNER") {
     const others = (await getGroupMembers(groupId)).filter(
       (m) => m.userId !== session.user.id
     );
     if (others.length > 0) {
-      throw new Error("Transfer ownership or remove members before leaving.");
+      return { error: "Transfer ownership or remove members before leaving." };
     }
   }
 
@@ -362,11 +367,16 @@ export async function leaveGroupAction(groupId: string) {
   redirect("/dashboard");
 }
 
-export async function removeMemberAction(groupId: string, userId: string) {
+export async function removeMemberAction(groupId: string, userId: string, _prev: ActionResult): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Unauthorized");
   await assertGroupOwner(groupId, session.user.id);
   if (userId === session.user.id) throw new Error("Use leave group instead");
+
+  const balances = await getGroupBalances(groupId);
+  if (balances.some((balance) => balance.debts.some((debt) => debt.fromUserId === userId || debt.toUserId === userId))) {
+    return { error: "Settle this member's group balances before removing them." };
+  }
 
   await db
     .delete(groupMembers)
@@ -375,6 +385,7 @@ export async function removeMemberAction(groupId: string, userId: string) {
     );
 
   revalidatePath(`/groups/${groupId}/settings`);
+  return { success: "Member removed." };
 }
 
 export async function softDeleteGroupAction(groupId: string) {
