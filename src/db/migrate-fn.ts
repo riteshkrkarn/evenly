@@ -248,14 +248,13 @@ export async function migrate() {
   ]) {
     try {
       await client.execute(alter);
-    } catch {
-      // column already exists
+    } catch (error) {
+      if (!(error instanceof Error) || !/duplicate column name/i.test(error.message)) throw error;
     }
   }
 
   // Promote earliest member per group to OWNER when role is missing/MEMBER-only
-  try {
-    await client.execute(`
+  await client.execute(`
       UPDATE group_members
       SET role = 'OWNER'
       WHERE id IN (
@@ -271,7 +270,4 @@ export async function migrate() {
         )
       )
     `);
-  } catch {
-    // best-effort backfill
-  }
 }
