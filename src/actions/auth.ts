@@ -1,7 +1,8 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
+import { createHash } from "crypto";
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -218,7 +219,7 @@ export async function requestPasswordResetAction(
   const token = createId("rst");
   await db.insert(passwordResetTokens).values({
     id: createId("prt"),
-    token,
+    token: createHash("sha256").update(token).digest("hex"),
     userId: user.id,
     expiresAt: new Date(Date.now() + 1000 * 60 * 60),
     createdAt: new Date(),
@@ -287,12 +288,9 @@ export async function resetPasswordAction(
     return { error: passwordError };
   }
 
-  const row = await db
-    .select()
-    .from(passwordResetTokens)
-    .where(eq(passwordResetTokens.token, token))
-    .get();
-  if (!row || row.expiresAt.getTime() < Date.now()) {
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const row = await db.select().from(passwordResetTokens).where(eq(passwordResetTokens.token, tokenHash)).get();
+  if (!row || row.expiresAt.getTime() <= Date.now()) {
     return {
       error:
         "This reset link is invalid or has expired. Request a new one and try again.",
@@ -300,13 +298,14 @@ export async function resetPasswordAction(
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  await db
-    .update(users)
-    .set({ passwordHash, updatedAt: new Date() })
-    .where(eq(users.id, row.userId));
-  await db
-    .delete(passwordResetTokens)
-    .where(eq(passwordResetTokens.userId, row.userId));
+  const updated = await db.transaction(async (tx) => {
+    const claimed = await tx.delete(passwordResetTokens).where(and(eq(passwordResetTokens.token, tokenHash), gt(passwordResetTokens.expiresAt, new Date()))).returning();
+    if (!claimed.length) return false;
+    await tx.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, claimed[0].userId));
+    await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, claimed[0].userId));
+    return true;
+  });
+  if (!updated) return { error: "This reset link is invalid or has expired. Request a new one and try again." };
 
   return {
     success: "Password updated. You can log in with your new password.",
