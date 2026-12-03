@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 const { insertValues } = vi.hoisted(() => ({ insertValues: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: "a", name: "A" } }) }));
-vi.mock("@/db", () => ({ db: { insert: () => ({ values: insertValues }) } }));
+vi.mock("@/db", () => ({ db: { transaction: async (fn: (tx: unknown) => unknown) => fn({
+  insert: () => ({ values: insertValues }),
+  select: () => ({ from: () => ({ where: () => ({ all: async () => ["a", "b", "c"].map((userId) => ({ userId })) }) }) }),
+}) } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/group-data", () => ({
@@ -10,7 +13,7 @@ vi.mock("@/lib/group-data", () => ({
   createActivity: vi.fn(),
   createNotification: vi.fn(),
   getGroupMembers: async () => ["a", "b", "c"].map((userId) => ({ userId })),
-  getGroupBalances: async () => [{
+  getGroupBalancesInTransaction: async () => [{
     currency: "INR",
     debts: [{ fromUserId: "a", toUserId: "c", amount: 20 }],
     pairwiseDebts: [{ fromUserId: "a", toUserId: "b", amount: 20 }],

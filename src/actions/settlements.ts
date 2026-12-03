@@ -3,15 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import type { ActionResult } from "@/actions/auth";
 import { db } from "@/db";
-import { settlements } from "@/db/schema";
+import { groupMembers, settlements } from "@/db/schema";
 import {
   assertGroupMember,
   createActivity,
   createNotification,
-  getGroupBalances,
+  getGroupBalancesInTransaction,
   getGroupMembers,
 } from "@/lib/group-data";
 import { createId } from "@/lib/id";
@@ -69,33 +70,23 @@ export async function createSettlementAction(
     return { error: "Both people must be group members." };
   }
 
-  const balances = await getGroupBalances(groupId);
-  const summary = balances.find((b) => b.currency === currency);
-  // Validate against the same debt model shown by the group and settle pages.
-  const debts = summary?.debts ?? [];
-  const owed = debts.find(
-    (d) => d.fromUserId === fromUserId && d.toUserId === toUserId
-  );
-  if (!owed) {
-    return { error: "No outstanding debt in that currency between those people." };
-  }
-  if (roundMoney(amount) > roundMoney(owed.amount) + 0.009) {
-    return {
-      error: `Amount cannot exceed ${owed.amount.toFixed(2)} ${currency}.`,
-    };
-  }
-
-  await db.insert(settlements).values({
-    id: createId("set"),
-    groupId,
-    fromUserId,
-    toUserId,
-    amount: roundMoney(amount),
-    currency,
-    date,
-    note,
-    createdAt: new Date(),
+  const error = await db.transaction(async (tx) => {
+    const currentMembers = await tx.select().from(groupMembers).where(and(eq(groupMembers.groupId, groupId))).all();
+    if (![fromUserId, toUserId].every((id) => currentMembers.some((member) => member.userId === id))) {
+      return "Both people must be group members.";
+    }
+    const balances = await getGroupBalancesInTransaction(groupId, tx);
+    const debts = balances.find((b) => b.currency === currency)?.debts ?? [];
+    const owed = debts.find((d) => d.fromUserId === fromUserId && d.toUserId === toUserId);
+    if (!owed) return "No outstanding debt in that currency between those people.";
+    if (roundMoney(amount) > roundMoney(owed.amount) + 0.009) return `Amount cannot exceed ${owed.amount.toFixed(2)} ${currency}.`;
+    await tx.insert(settlements).values({
+      id: createId("set"), groupId, fromUserId, toUserId,
+      amount: roundMoney(amount), currency, date, note, createdAt: new Date(),
+    });
+    return null;
   });
+  if (error) return { error };
 
   await createActivity({
     userId: session.user.id,

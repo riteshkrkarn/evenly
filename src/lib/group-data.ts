@@ -109,8 +109,8 @@ export const getGroupMembers = cache(async (groupId: string) => {
     .all();
 });
 
-export const getGroupExpenseBundle = cache(async (groupId: string) => {
-  const activeExpenses = await db
+async function loadGroupExpenseBundle(groupId: string, database: Pick<typeof db, "select">) {
+  const activeExpenses = await database
     .select()
     .from(expenses)
     .where(and(eq(expenses.groupId, groupId), isNull(expenses.deletedAt)))
@@ -119,20 +119,20 @@ export const getGroupExpenseBundle = cache(async (groupId: string) => {
   const expenseIds = activeExpenses.map((e) => e.id);
   const [allSplits, allPayers, activeSettlements] = await Promise.all([
     selectByIds(expenseIds, (chunk) =>
-      db
+      database
         .select()
         .from(expenseSplits)
         .where(inArray(expenseSplits.expenseId, chunk))
         .all()
     ),
     selectByIds(expenseIds, (chunk) =>
-      db
+      database
         .select()
         .from(expensePayers)
         .where(inArray(expensePayers.expenseId, chunk))
         .all()
     ),
-    db
+    database
       .select()
       .from(settlements)
       .where(and(eq(settlements.groupId, groupId), isNull(settlements.deletedAt)))
@@ -162,7 +162,18 @@ export const getGroupExpenseBundle = cache(async (groupId: string) => {
     }>,
     expensePayload,
   };
-});
+}
+
+export const getGroupExpenseBundle = cache(async (groupId: string) => loadGroupExpenseBundle(groupId, db));
+
+export async function getGroupBalancesInTransaction(groupId: string, database: Pick<typeof db, "select">): Promise<BalanceSummary[]> {
+  const group = await database.select().from(groups).where(eq(groups.id, groupId)).get();
+  if (!group || group.deletedAt) throw new Error("Group not found");
+  const { expensePayload, settlements } = await loadGroupExpenseBundle(groupId, database);
+  const net = computeNetBalances(expensePayload, settlements, []);
+  const pairwise = computePairwiseDebts(expensePayload, settlements, []);
+  return summarizeBalances(net, group.simplifyDebts, pairwise);
+}
 
 export const getGroupBalances = cache(
   async (groupId: string): Promise<BalanceSummary[]> => {
