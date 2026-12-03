@@ -60,5 +60,8 @@ export function validatePassword(password: string): string | null {
   if (password.length > 72) {
     return "Password must be at most 72 characters.";
   }
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    return "Password must be at most 72 UTF-8 bytes. Some characters use more than one byte.";
+  }
   return null;
 }

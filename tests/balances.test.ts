@@ -298,6 +298,7 @@ describe("validatePassword", () => {
   it("enforces 10–72 character passwords", () => {
     expect(validatePassword("short")).toMatch(/at least 10/);
     expect(validatePassword("a".repeat(73))).toMatch(/at most 72/);
+    expect(validatePassword("é".repeat(37))).toMatch(/72 UTF-8 bytes/);
     expect(validatePassword("longenough1")).toBeNull();
   });
 });

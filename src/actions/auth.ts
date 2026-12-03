@@ -18,7 +18,7 @@ export type ActionResult = { error?: string; success?: string };
 const registerSchema = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(254),
-  password: z.string().min(10).max(72),
+  password: z.string().min(10).max(72).refine((password) => Buffer.byteLength(password, "utf8") <= 72),
   avatarId: z.coerce.number().int().min(1).max(5).default(1),
 });
 
@@ -44,6 +44,9 @@ function registerValidationError(
     return "Please enter a valid email address.";
   }
   if (paths.has("password")) {
+    if (issues.some((issue) => issue.path[0] === "password" && issue.code === "custom")) {
+      return "Password must be at most 72 UTF-8 bytes. Some characters use more than one byte.";
+    }
     const passwordIssue = issues.find((i) => i.path[0] === "password");
     if (passwordIssue?.code === "too_small") {
       return "Password must be at least 10 characters.";
