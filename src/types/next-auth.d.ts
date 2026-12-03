@@ -4,6 +4,7 @@ import "next-auth/jwt";
 declare module "next-auth" {
   interface User {
     avatarId?: number;
+    passwordVersion?: string;
   }
   interface Session {
     user: {
@@ -19,5 +20,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     avatarId?: number;
+    passwordVersion?: string;
   }
 }

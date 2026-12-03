@@ -11,6 +11,17 @@ import { checkRateLimit } from "@/lib/security";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt(params) {
+      const token = await authConfig.callbacks.jwt(params);
+      if (params.user) token.passwordVersion = params.user.passwordVersion;
+      if (!token.id || !token.passwordVersion) return null;
+      const user = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, token.id as string)).get();
+      if (!user || createHash("sha256").update(user.passwordHash).digest("hex") !== token.passwordVersion) return null;
+      return token;
+    },
+  },
   providers: [
     Credentials({
       name: "credentials",
@@ -51,6 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           name: user.name,
           avatarId: user.avatarId,
+          passwordVersion: createHash("sha256").update(user.passwordHash).digest("hex"),
         };
       },
     }),
