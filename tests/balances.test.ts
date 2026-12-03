@@ -129,6 +129,15 @@ describe("simplifyDebts", () => {
 });
 
 describe("computePairwiseDebts", () => {
+  it("preserves each person's net balance for a multi-payer expense", () => {
+    const expenses = [{ currency: "INR", payers: [{ userId: "a", amount: 0.01 }, { userId: "b", amount: 0.02 }], splits: [{ userId: "a", amount: 0.01 }, { userId: "b", amount: 0.01 }, { userId: "c", amount: 0.01 }] }];
+    const net = computeNetBalances(expenses, []).get("INR")!;
+    const debts = computePairwiseDebts(expenses, []).get("INR") ?? [];
+    for (const id of ["a", "b", "c"]) {
+      const pairNet = debts.reduce((sum, d) => sum + (d.toUserId === id ? d.amount : 0) - (d.fromUserId === id ? d.amount : 0), 0);
+      expect(Math.round(pairNet * 100)).toBe(Math.round((net.get(id) ?? 0) * 100));
+    }
+  });
   it("keeps both sides when a user owes one person and is owed by another", () => {
     const pairwise = computePairwiseDebts(
       [

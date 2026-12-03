@@ -1,4 +1,5 @@
 import { roundMoney } from "./utils";
+import { allocateExpenseDebts } from "./allocate-money";
 
 export type HistoryExpense = {
   id: string;
@@ -49,11 +50,7 @@ export function expenseDebt(
   debtorId: string,
   creditorId: string
 ): number {
-  const totalPaid = e.payers.reduce((a, p) => a + p.amount, 0);
-  if (totalPaid <= 0) return 0;
-  const share = e.splits.find((s) => s.userId === debtorId)?.amount ?? 0;
-  const paid = e.payers.find((p) => p.userId === creditorId)?.amount ?? 0;
-  return (paid / totalPaid) * share;
+  return allocateExpenseDebts(e).filter((row) => row.fromUserId === debtorId && row.toUserId === creditorId).reduce((sum, row) => sum + row.amount, 0);
 }
 
 /**

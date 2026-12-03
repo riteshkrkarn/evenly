@@ -1,4 +1,5 @@
 import { roundMoney } from "./utils";
+import { allocateExpenseDebts } from "./allocate-money";
 
 export type LedgerEntry = {
   fromUserId: string;
@@ -133,16 +134,8 @@ export function computePairwiseDebts(
   };
 
   for (const e of expenses) {
-    const totalPaid = e.payers.reduce((a, p) => a + p.amount, 0) || 1;
-    for (const split of e.splits) {
-      for (const payer of e.payers) {
-        bump(
-          e.currency,
-          split.userId,
-          payer.userId,
-          (payer.amount / totalPaid) * split.amount
-        );
-      }
+    for (const allocation of allocateExpenseDebts(e)) {
+      bump(e.currency, allocation.fromUserId, allocation.toUserId, allocation.amount);
     }
   }
 
