@@ -258,7 +258,6 @@ export default async function ExpenseDetailPage({
         {receipt && (
           <div className="mb-3 text-sm">
             <p>Merchant: {receipt.merchant ?? "Not listed"}</p>
-            <p>Scanned total: {receipt.total}</p>
             {receipt.filePath && receipt.filePath !== "none" && (
               <a
                 className="text-accent underline"

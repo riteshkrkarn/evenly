@@ -88,10 +88,6 @@ export async function attachReceiptAction(
     filePath = filename;
   }
 
-  const rawText = `${file?.name ?? ""} ${merchant ?? ""}`;
-  const match = rawText.match(/(\d+(\.\d{1,2})?)/);
-  const scannedTotal = match ? Number(match[1]) : expense.amount;
-
   const receiptId = createId("rcp");
   const existing = await db
     .select()
@@ -117,9 +113,9 @@ export async function attachReceiptAction(
     expenseId,
     filePath: filePath || "none",
     merchant,
-    total: scannedTotal,
+    total: null,
     scannedAt: new Date(),
-    rawText,
+    rawText: null,
   });
 
   try {
