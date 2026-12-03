@@ -35,6 +35,11 @@ describe("computeSplits", () => {
     ).toThrow();
   });
 
+  it("rejects exact splits that differ by one cent", () => {
+    expect(() => computeSplits(1, "EXACT", [{ userId: "a", amount: 0.99 }])).toThrow();
+    expect(() => validatePayers(1, [{ userId: "a", amount: 0.99 }])).toThrow();
+  });
+
   it("splits by percentage with remainder on first", () => {
     const splits = computeSplits(100, "PERCENTAGE", [
       { userId: "a", percent: 33.33 },

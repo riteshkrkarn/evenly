@@ -49,13 +49,13 @@ export function computeSplits(
 
   if (mode === "EXACT") {
     const splits = participants.map((p) => {
-      if (p.amount == null || p.amount < 0) {
+      if (p.amount == null || !Number.isFinite(p.amount) || p.amount < 0) {
         throw new Error("Exact split requires non-negative amounts");
       }
       return { userId: p.userId, amount: roundMoney(p.amount) };
     });
     const sum = roundMoney(splits.reduce((a, s) => a + s.amount, 0));
-    if (Math.abs(sum - total) > 0.01) {
+    if (Math.round(sum * 100) !== Math.round(total * 100)) {
       throw new Error(
         `The shares add up to ${sum}, but the expense total is ${total}. They need to match.`
       );
@@ -110,7 +110,7 @@ export function computeSplits(
 export function validatePayers(total: number, payers: PayerInput[]) {
   if (payers.length === 0) throw new Error("At least one payer is required");
   const sum = roundMoney(payers.reduce((a, p) => a + p.amount, 0));
-  if (Math.abs(sum - total) > 0.01) {
+  if (Math.round(sum * 100) !== Math.round(total * 100)) {
     throw new Error(
       `Amounts paid add up to ${sum}, but the expense total is ${total}. They need to match.`
     );

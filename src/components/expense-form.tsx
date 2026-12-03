@@ -178,7 +178,7 @@ export function ExpenseForm({
 
     if (splitMode === "EXACT" && splitSum != null) {
       const diff = roundMoney(totalAmount - splitSum);
-      if (Math.abs(diff) > 0.01) {
+      if (diff !== 0) {
         return `Shares add up to ${formatMoney(splitSum, currency)}, but the expense is ${formatMoney(totalAmount, currency)}. ${
           diff > 0
             ? `Still short ${formatMoney(diff, currency)}.`
@@ -198,7 +198,7 @@ export function ExpenseForm({
 
     if (multiPayer && payerSum != null) {
       const diff = roundMoney(totalAmount - payerSum);
-      if (Math.abs(diff) > 0.01) {
+      if (diff !== 0) {
         return `Amounts paid add up to ${formatMoney(payerSum, currency)}, but the expense is ${formatMoney(totalAmount, currency)}. ${
           diff > 0
             ? `Still short ${formatMoney(diff, currency)}.`
