@@ -29,7 +29,7 @@ export function computeSplits(
   if (participants.length === 0) {
     throw new Error("At least one participant is required");
   }
-  if (total <= 0) {
+  if (!Number.isFinite(total) || total <= 0) {
     throw new Error("Amount must be greater than zero");
   }
 
@@ -64,6 +64,9 @@ export function computeSplits(
   }
 
   if (mode === "PERCENTAGE") {
+    if (participants.some((p) => p.percent == null || !Number.isFinite(p.percent) || p.percent < 0 || p.percent > 100)) {
+      throw new Error("Each percentage must be between 0 and 100");
+    }
     const percentSum = participants.reduce((a, p) => a + (p.percent ?? 0), 0);
     if (Math.abs(percentSum - 100) > 0.01) {
       throw new Error(
@@ -84,6 +87,9 @@ export function computeSplits(
   }
 
   // SHARES
+  if (participants.some((p) => p.shares == null || !Number.isFinite(p.shares) || p.shares < 0)) {
+    throw new Error("Shares must be non-negative numbers");
+  }
   const shareTotal = participants.reduce((a, p) => a + (p.shares ?? 0), 0);
   if (shareTotal <= 0) {
     throw new Error("Shares must be greater than zero");

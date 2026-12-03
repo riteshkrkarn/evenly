@@ -377,6 +377,8 @@ export function ExpenseForm({
                     name={field}
                     type="number"
                     step="0.01"
+                    min="0"
+                    max={splitMode === "PERCENTAGE" ? "100" : undefined}
                     inputMode="decimal"
                     value={value}
                     aria-invalid={Boolean(clientError)}

@@ -10,6 +10,11 @@ import { safeNextPath, validatePassword } from "@/lib/security";
 import { suggestSettlements } from "@/lib/debt-simplifier";
 
 describe("computeSplits", () => {
+  it("rejects negative and non-finite percentage and share values", () => {
+    expect(() => computeSplits(100, "PERCENTAGE", [{ userId: "a", percent: -50 }, { userId: "b", percent: 150 }])).toThrow();
+    expect(() => computeSplits(100, "SHARES", [{ userId: "a", shares: -1 }, { userId: "b", shares: 2 }])).toThrow();
+    expect(() => computeSplits(100, "SHARES", [{ userId: "a", shares: NaN }])).toThrow();
+  });
   it("splits equally with remainder on first", () => {
     const splits = computeSplits(100, "EQUAL", [
       { userId: "a" },
