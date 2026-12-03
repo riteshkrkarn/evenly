@@ -166,7 +166,7 @@ export async function sendPaymentRemindersAction(groupId: string) {
   const { createNotification } = await import("@/lib/group-data");
 
   for (const summary of balances) {
-    const debts = summary.pairwiseDebts ?? summary.debts;
+    const debts = summary.debts;
     for (const debt of debts) {
       await createNotification({
         userId: debt.fromUserId,

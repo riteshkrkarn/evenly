@@ -57,7 +57,7 @@ export async function GET(req: Request) {
       const nameById = Object.fromEntries(members.map((r) => [r.userId, r.name]));
 
       for (const summary of balances) {
-        const debts = summary.pairwiseDebts ?? summary.debts;
+        const debts = summary.debts;
         for (const debt of debts) {
           if (debt.fromUserId !== user.id) continue;
           lines.push(
