@@ -1,4 +1,4 @@
-import { and, eq, gt } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { rateLimits } from "@/db/schema";
 import { createId } from "@/lib/id";
@@ -10,36 +10,23 @@ export async function checkRateLimit(
   limit: number
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
   const now = Date.now();
-  const row = await db.select().from(rateLimits).where(eq(rateLimits.key, key)).get();
+  const expired = sql`${rateLimits.windowStart} <= ${now - WINDOW_MS}`;
+  const [row] = await db.insert(rateLimits).values({
+    id: createId("rl"), key, count: 1, windowStart: new Date(now),
+  }).onConflictDoUpdate({
+    target: rateLimits.key,
+    set: {
+      count: sql`case when ${expired} then 1 else ${rateLimits.count} + 1 end`,
+      windowStart: sql`case when ${expired} then ${now} else ${rateLimits.windowStart} end`,
+    },
+  }).returning();
 
-  if (!row || now - row.windowStart.getTime() >= WINDOW_MS) {
-    if (row) {
-      await db
-        .update(rateLimits)
-        .set({ count: 1, windowStart: new Date(now) })
-        .where(eq(rateLimits.id, row.id));
-    } else {
-      await db.insert(rateLimits).values({
-        id: createId("rl"),
-        key,
-        count: 1,
-        windowStart: new Date(now),
-      });
-    }
-    return { ok: true };
-  }
-
-  if (row.count >= limit) {
+  if (row.count > limit) {
     const retryAfterSec = Math.ceil(
       (WINDOW_MS - (now - row.windowStart.getTime())) / 1000
     );
     return { ok: false, retryAfterSec };
   }
-
-  await db
-    .update(rateLimits)
-    .set({ count: row.count + 1 })
-    .where(and(eq(rateLimits.id, row.id), gt(rateLimits.count, -1)));
 
   return { ok: true };
 }
