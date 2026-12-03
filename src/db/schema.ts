@@ -4,6 +4,7 @@ import {
   text,
   integer,
   real,
+  blob,
   uniqueIndex,
   index,
 } from "drizzle-orm/sqlite-core";
@@ -393,6 +394,12 @@ export const receipts = sqliteTable("receipts", {
     .default(sql`(unixepoch() * 1000)`),
   rawText: text("raw_text"),
 });
+
+export const receiptChunks = sqliteTable("receipt_chunks", {
+  receiptId: text("receipt_id").notNull().references(() => receipts.id, { onDelete: "cascade" }),
+  sequence: integer("sequence").notNull(),
+  data: blob("data", { mode: "buffer" }).notNull(),
+}, (t) => [uniqueIndex("receipt_chunks_unique").on(t.receiptId, t.sequence)]);
 
 export const receiptItems = sqliteTable("receipt_items", {
   id: text("id").primaryKey(),

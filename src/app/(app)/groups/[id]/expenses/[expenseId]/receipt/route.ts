@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { expenses, receipts } from "@/db/schema";
+import { expenses, receiptChunks, receipts } from "@/db/schema";
 import { assertGroupMember } from "@/lib/group-data";
 
 const MIME: Record<string, string> = {
@@ -47,6 +47,17 @@ export async function GET(
     .get();
   if (!receipt || !receipt.filePath || receipt.filePath === "none") {
     return NextResponse.json({ error: "No receipt" }, { status: 404 });
+  }
+
+  if (/^db\.(jpg|png|webp|pdf)$/.test(receipt.filePath)) {
+    const chunks = await db.select().from(receiptChunks).where(eq(receiptChunks.receiptId, receipt.id)).orderBy(asc(receiptChunks.sequence)).all();
+    if (!chunks.length || chunks.some((chunk, index) => chunk.sequence !== index)) {
+      return NextResponse.json({ error: "Receipt unavailable" }, { status: 404 });
+    }
+    const ext = receipt.filePath.slice(3);
+    return new NextResponse(Buffer.concat(chunks.map((chunk) => chunk.data)), {
+      headers: { "Content-Type": MIME[ext], "Content-Disposition": `attachment; filename="receipt-${expenseId}.${ext}"`, "Cache-Control": "private, no-store" },
+    });
   }
 
   // Legacy public paths are no longer served

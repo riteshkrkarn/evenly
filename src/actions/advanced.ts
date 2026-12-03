@@ -2,12 +2,10 @@
 
 import { and, eq, gte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import fs from "fs";
-import path from "path";
 import { auth } from "@/auth";
 import type { ActionResult } from "@/actions/auth";
 import { db } from "@/db";
-import { expenses, notifications, receiptItems, receipts } from "@/db/schema";
+import { expenses, notifications, receiptChunks, receiptItems, receipts } from "@/db/schema";
 import {
   assertGroupMember,
   getGroupBalances,
@@ -71,74 +69,58 @@ export async function attachReceiptAction(
   const itemsJson = String(formData.get("itemsJson") ?? "[]");
 
   let filePath = "";
+  let fileBytes: Buffer | null = null;
   if (file && file.size > 0) {
     if (file.size > MAX_RECEIPT_BYTES) {
       return { error: "Receipt must be 2MB or smaller." };
     }
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const mime = detectMime(bytes);
+    fileBytes = Buffer.from(await file.arrayBuffer());
+    const mime = detectMime(fileBytes);
     if (!mime || !ALLOWED_MIME.has(mime)) {
       return { error: "Only JPEG, PNG, WebP, or PDF receipts are allowed." };
     }
     const ext = ALLOWED_MIME.get(mime)!;
-    const dir = path.join(process.cwd(), "data", "uploads", "receipts");
-    fs.mkdirSync(dir, { recursive: true });
-    const filename = `${expenseId}-${Date.now()}.${ext}`;
-    fs.writeFileSync(path.join(dir, filename), bytes);
-    filePath = filename;
+    filePath = `db.${ext}`;
   }
 
   const receiptId = createId("rcp");
-  const existing = await db
-    .select()
-    .from(receipts)
-    .where(eq(receipts.expenseId, expenseId))
-    .get();
-  if (existing) {
-    await db.delete(receiptItems).where(eq(receiptItems.receiptId, existing.id));
-    await db.delete(receipts).where(eq(receipts.id, existing.id));
-    if (existing.filePath && !existing.filePath.startsWith("/")) {
-      try {
-        fs.unlinkSync(
-          path.join(process.cwd(), "data", "uploads", "receipts", existing.filePath)
-        );
-      } catch {
-        /* ignore */
+  let items: Array<{ name: string; price: number; quantity?: number; assignedToUserId?: string }>;
+  try {
+    items = JSON.parse(itemsJson);
+    if (!Array.isArray(items)) return { error: "Invalid receipt items." };
+  } catch {
+    return { error: "Invalid receipt items." };
+  }
+  await db.transaction(async (tx) => {
+    const existing = await tx.select().from(receipts).where(eq(receipts.expenseId, expenseId)).get();
+    const savedId = existing && !fileBytes ? existing.id : receiptId;
+    if (existing && fileBytes) {
+      await tx.delete(receiptChunks).where(eq(receiptChunks.receiptId, existing.id));
+      await tx.delete(receiptItems).where(eq(receiptItems.receiptId, existing.id));
+      await tx.delete(receipts).where(eq(receipts.id, existing.id));
+    } else if (existing) {
+      await tx.delete(receiptItems).where(eq(receiptItems.receiptId, existing.id));
+      await tx.update(receipts).set({ merchant }).where(eq(receipts.id, existing.id));
+    }
+    if (!existing || fileBytes) await tx.insert(receipts).values({ id: receiptId, expenseId, filePath: filePath || "none", merchant, total: null, scannedAt: new Date(), rawText: null });
+    if (fileBytes) {
+      const chunkSize = 128 * 1024;
+      for (let offset = 0; offset < fileBytes.length; offset += chunkSize) {
+        await tx.insert(receiptChunks).values({ receiptId, sequence: offset / chunkSize, data: fileBytes.subarray(offset, offset + chunkSize) });
       }
     }
-  }
-
-  await db.insert(receipts).values({
-    id: receiptId,
-    expenseId,
-    filePath: filePath || "none",
-    merchant,
-    total: null,
-    scannedAt: new Date(),
-    rawText: null,
-  });
-
-  try {
-    const items = JSON.parse(itemsJson) as Array<{
-      name: string;
-      price: number;
-      quantity?: number;
-      assignedToUserId?: string;
-    }>;
     for (const item of items) {
       if (!item.name || !(item.price > 0)) continue;
-      await db.insert(receiptItems).values({
+      await tx.insert(receiptItems).values({
         id: createId("rit"),
-        receiptId,
+        receiptId: savedId,
         name: item.name,
         price: item.price,
         quantity: item.quantity ?? 1,
         assignedToUserId: item.assignedToUserId || null,
       });
     }
-  } catch {
-    /* ignore bad json */
-  }
+  });
 
   revalidatePath(`/groups/${expense.groupId}/expenses/${expenseId}`);
   return { success: "Receipt saved." };

@@ -214,6 +214,12 @@ const statements = [
     quantity INTEGER NOT NULL DEFAULT 1,
     assigned_to_user_id TEXT REFERENCES users(id) ON DELETE SET NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS receipt_chunks (
+    receipt_id TEXT NOT NULL REFERENCES receipts(id) ON DELETE CASCADE,
+    sequence INTEGER NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (receipt_id, sequence)
+  )`,
   `CREATE TABLE IF NOT EXISTS exchange_rates (
     id TEXT PRIMARY KEY,
     base TEXT NOT NULL,
