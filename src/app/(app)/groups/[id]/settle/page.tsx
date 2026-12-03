@@ -34,7 +34,7 @@ export default async function SettlePage({
     <SettleClient
       groupId={id}
       members={members}
-      currency={group.currency}
+      currency={summary?.currency ?? group.currency}
       suggestions={suggestions}
     />
   );

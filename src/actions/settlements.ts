@@ -71,7 +71,8 @@ export async function createSettlementAction(
 
   const balances = await getGroupBalances(groupId);
   const summary = balances.find((b) => b.currency === currency);
-  const debts = summary?.pairwiseDebts ?? summary?.debts ?? [];
+  // Validate against the same debt model shown by the group and settle pages.
+  const debts = summary?.debts ?? [];
   const owed = debts.find(
     (d) => d.fromUserId === fromUserId && d.toUserId === toUserId
   );
