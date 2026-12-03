@@ -25,6 +25,7 @@ import {
 import { createId } from "@/lib/id";
 import { CURRENCIES, MAX_GROUP_MEMBERS } from "@/lib/utils";
 import { hasDebtCycle } from "@/lib/balances";
+import { checkRateLimit } from "@/lib/security";
 
 export async function createGroupAction(
   _prev: ActionResult,
@@ -78,16 +79,19 @@ export async function inviteToGroupAction(
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
   await assertGroupMember(groupId, session.user.id);
+  const rate = await checkRateLimit(`group-invite:${session.user.id}`, 20);
+  if (!rate.ok) return { error: "Too many requests. Please try again later." };
+  const response = { success: "If the account is eligible and the group has room, an invite has been sent." };
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Email is required." };
 
   const invitee = await db.select().from(users).where(eq(users.email, email)).get();
   if (!invitee) {
-    return { error: "No registered user with that email. They need an account first." };
+    return response;
   }
   if (invitee.id === session.user.id) {
-    return { error: "You cannot invite yourself." };
+    return response;
   }
 
   const memberCount =
@@ -111,7 +115,7 @@ export async function inviteToGroupAction(
     )?.value ?? 0;
 
   if (memberCount + pendingCount >= MAX_GROUP_MEMBERS) {
-    return { error: `Group is limited to ${MAX_GROUP_MEMBERS} people.` };
+    return response;
   }
 
   const existingMember = await db
@@ -121,7 +125,7 @@ export async function inviteToGroupAction(
       and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, invitee.id))
     )
     .get();
-  if (existingMember) return { error: "User is already a member." };
+  if (existingMember) return response;
 
   const existingPending = await db
     .select()
@@ -134,7 +138,7 @@ export async function inviteToGroupAction(
       )
     )
     .get();
-  if (existingPending) return { error: "An invite is already pending for this user." };
+  if (existingPending) return response;
 
   const group = await getGroupOrThrow(groupId);
   const inviteId = createId("ginv");
@@ -162,7 +166,7 @@ export async function inviteToGroupAction(
 
   revalidatePath(`/groups/${groupId}`);
   revalidatePath("/dashboard");
-  return { success: `Invite sent to ${invitee.name}. They can accept or reject in the app.` };
+  return response;
 }
 
 export async function acceptInviteAction(inviteId: string) {
