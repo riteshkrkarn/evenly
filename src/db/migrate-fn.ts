@@ -185,6 +185,7 @@ const statements = [
     window_start INTEGER NOT NULL
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS rate_limits_key_unique ON rate_limits(key)`,
+  `CREATE INDEX IF NOT EXISTS rate_limits_window_start_idx ON rate_limits(window_start)`,
   `CREATE TABLE IF NOT EXISTS ious (
     id TEXT PRIMARY KEY,
     group_id TEXT REFERENCES groups(id) ON DELETE CASCADE,

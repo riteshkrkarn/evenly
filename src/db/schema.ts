@@ -330,7 +330,7 @@ export const rateLimits = sqliteTable(
     count: integer("count").notNull().default(0),
     windowStart: integer("window_start", { mode: "timestamp_ms" }).notNull(),
   },
-  (t) => [uniqueIndex("rate_limits_key_unique").on(t.key)]
+  (t) => [uniqueIndex("rate_limits_key_unique").on(t.key), index("rate_limits_window_start_idx").on(t.windowStart)]
 );
 
 export const ious = sqliteTable("ious", {

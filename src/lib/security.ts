@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { rateLimits } from "@/db/schema";
 import { createId } from "@/lib/id";
@@ -10,6 +10,10 @@ export async function checkRateLimit(
   limit: number
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
   const now = Date.now();
+  // Periodically prune inactive keys; active windows must never be removed.
+  if (Math.random() < 0.01) {
+    await db.delete(rateLimits).where(lt(rateLimits.windowStart, new Date(now - 24 * 60 * 60 * 1000)));
+  }
   const expired = sql`${rateLimits.windowStart} <= ${now - WINDOW_MS}`;
   const [row] = await db.insert(rateLimits).values({
     id: createId("rl"), key, count: 1, windowStart: new Date(now),

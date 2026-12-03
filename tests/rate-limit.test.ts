@@ -30,4 +30,12 @@ describe("rate limits", () => {
     });
     expect(await checkRateLimit("expired", 20)).toEqual({ ok: true });
   });
+
+  it("prunes old keys without removing a current rate limit", async () => {
+    await client.execute({ sql: "INSERT INTO rate_limits VALUES (?, ?, ?, ?)", args: ["stale", "stale", 20, Date.now() - 25 * 60 * 60 * 1000] });
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    try { await checkRateLimit("active", 20); } finally { random.mockRestore(); }
+    expect((await client.execute("SELECT key FROM rate_limits WHERE key = 'stale'")).rows).toHaveLength(0);
+    expect((await client.execute("SELECT key FROM rate_limits WHERE key = 'active'")).rows).toHaveLength(1);
+  });
 });
