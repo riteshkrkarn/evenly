@@ -243,10 +243,7 @@ export async function requestPasswordResetAction(
 
   if (!isEmailConfigured()) {
     console.warn("[password-reset] email not configured (no RESEND_API_KEY)");
-    return {
-      error:
-        "Password reset email isn’t configured yet. Add RESEND_API_KEY to your environment.",
-    };
+    return { success: generic };
   }
 
   const sent = await sendEmail({
@@ -260,11 +257,7 @@ export async function requestPasswordResetAction(
       email: maskEmail(email),
       error: sent.error,
     });
-    return {
-      error:
-        sent.error ??
-        "We couldn’t send the reset email just now. Please try again in a moment.",
-    };
+    return { success: generic };
   }
 
   console.log("[password-reset] email sent ok", { email: maskEmail(email) });
