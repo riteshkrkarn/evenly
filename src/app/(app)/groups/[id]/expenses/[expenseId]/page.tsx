@@ -279,7 +279,7 @@ export default async function ExpenseDetailPage({
             </ul>
           </div>
         )}
-        <ReceiptForm expenseId={expenseId} members={members} />
+        <ReceiptForm expenseId={expenseId} members={members.map(({ userId, name }) => ({ userId, name }))} />
       </Card>
 
       <Card>

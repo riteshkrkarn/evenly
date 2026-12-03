@@ -32,7 +32,7 @@ export default async function NewExpensePage({
     <ExpenseForm
       groupId={id}
       friendshipId={null}
-      members={members}
+      members={members.map(({ userId, name }) => ({ userId, name }))}
       defaultCurrency={group.currency}
       defaultSplitMode={group.defaultSplitMode}
       defaultSplitValues={defaultSplitValues}

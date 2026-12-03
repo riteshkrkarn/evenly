@@ -33,7 +33,7 @@ export default async function SettingsPage({
       currency={group.currency}
       simplifyDebts={group.simplifyDebts}
       defaultSplitMode={group.defaultSplitMode}
-      members={members}
+      members={members.map(({ userId, name, role }) => ({ userId, name, role }))}
       defaultSplitValues={Object.fromEntries(defaults.map((d) => [d.userId, d.value]))}
       isOwner={me?.role === "OWNER"}
       currentUserId={session.user.id}

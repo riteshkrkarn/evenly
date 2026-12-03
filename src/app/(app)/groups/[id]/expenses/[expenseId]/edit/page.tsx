@@ -46,7 +46,7 @@ export default async function EditExpensePage({
     <ExpenseForm
       groupId={id}
       friendshipId={null}
-      members={members}
+      members={members.map(({ userId, name }) => ({ userId, name }))}
       defaultCurrency={expense.currency}
       defaultSplitMode={expense.splitMode}
       currentUserId={session.user.id}

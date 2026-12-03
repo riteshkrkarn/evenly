@@ -33,7 +33,7 @@ export default async function SettlePage({
   return (
     <SettleClient
       groupId={id}
-      members={members}
+      members={members.map(({ userId, name }) => ({ userId, name }))}
       currency={summary?.currency ?? group.currency}
       suggestions={suggestions}
     />
