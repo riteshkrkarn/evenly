@@ -11,6 +11,16 @@ import { safeNextPath, validatePassword } from "@/lib/security";
 import { suggestSettlements } from "@/lib/debt-simplifier";
 
 describe("computeSplits", () => {
+  it("allocates small totals without negative shares", () => {
+    const people = ["a", "b", "c", "d"].map((userId) => ({ userId }));
+    expect(computeSplits(0.02, "EQUAL", people).map((s) => s.amount)).toEqual([0.01, 0.01, 0, 0]);
+    for (const mode of ["PERCENTAGE", "SHARES"] as const) {
+      const splits = computeSplits(0.02, mode, people.map((person, i) => ({ ...person, percent: i === 0 ? 0 : [0, 33.33, 33.33, 33.34][i], shares: i === 0 ? 0 : 1 })));
+      expect(splits[0].amount).toBe(0);
+      expect(splits.every((s) => s.amount >= 0)).toBe(true);
+      expect(splits.reduce((sum, s) => sum + Math.round(s.amount * 100), 0)).toBe(2);
+    }
+  });
   it("rejects negative and non-finite percentage and share values", () => {
     expect(() => computeSplits(100, "PERCENTAGE", [{ userId: "a", percent: -50 }, { userId: "b", percent: 150 }])).toThrow();
     expect(() => computeSplits(100, "SHARES", [{ userId: "a", shares: -1 }, { userId: "b", shares: 2 }])).toThrow();

@@ -1,4 +1,5 @@
 import { roundMoney } from "./utils";
+import { allocateMoney } from "./allocate-money";
 
 export type SplitMode = "EQUAL" | "EXACT" | "PERCENTAGE" | "SHARES";
 
@@ -34,17 +35,11 @@ export function computeSplits(
   }
 
   if (mode === "EQUAL") {
-    const base = roundMoney(total / participants.length);
-    const splits = participants.map((p) => ({
+    const amounts = allocateMoney(total, participants.map(() => 1));
+    return participants.map((p, index) => ({
       userId: p.userId,
-      amount: base,
+      amount: amounts[index],
     }));
-    const sum = roundMoney(splits.reduce((a, s) => a + s.amount, 0));
-    const diff = roundMoney(total - sum);
-    if (diff !== 0) {
-      splits[0].amount = roundMoney(splits[0].amount + diff);
-    }
-    return splits;
   }
 
   if (mode === "EXACT") {
@@ -73,17 +68,12 @@ export function computeSplits(
         `Percentages add up to ${roundMoney(percentSum)}%. They need to total 100%.`
       );
     }
-    const splits = participants.map((p) => ({
+    const amounts = allocateMoney(total, participants.map((p) => p.percent ?? 0));
+    return participants.map((p, index) => ({
       userId: p.userId,
-      amount: roundMoney((total * (p.percent ?? 0)) / 100),
+      amount: amounts[index],
       percent: p.percent,
     }));
-    const sum = roundMoney(splits.reduce((a, s) => a + s.amount, 0));
-    const diff = roundMoney(total - sum);
-    if (diff !== 0) {
-      splits[0].amount = roundMoney(splits[0].amount + diff);
-    }
-    return splits;
   }
 
   // SHARES
@@ -94,17 +84,12 @@ export function computeSplits(
   if (shareTotal <= 0) {
     throw new Error("Shares must be greater than zero");
   }
-  const splits = participants.map((p) => ({
+  const amounts = allocateMoney(total, participants.map((p) => p.shares ?? 0));
+  return participants.map((p, index) => ({
     userId: p.userId,
-    amount: roundMoney((total * (p.shares ?? 0)) / shareTotal),
+    amount: amounts[index],
     shares: p.shares,
   }));
-  const sum = roundMoney(splits.reduce((a, s) => a + s.amount, 0));
-  const diff = roundMoney(total - sum);
-  if (diff !== 0) {
-    splits[0].amount = roundMoney(splits[0].amount + diff);
-  }
-  return splits;
 }
 
 export function validatePayers(total: number, payers: PayerInput[]) {
