@@ -7,7 +7,7 @@ import { AvatarDisplay } from "@/components/avatar-display";
 import { BalanceList } from "@/components/balance-list";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, Select } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { ExpenseSearchInput } from "@/components/expense-search-input";
 import { PaginationNav } from "@/components/pagination-nav";
 import { db } from "@/db";
 import { expensePayers, expenses, users } from "@/db/schema";
@@ -306,9 +306,8 @@ export default async function GroupPage({
         <div className="space-y-3 border-b border-border px-4 py-4 sm:px-5">
           <h2 className="font-semibold">Expenses</h2>
           <form className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,9rem)_minmax(0,10rem)_minmax(0,10rem)_auto]">
-            <Input
-              name="q"
-              placeholder="Search…"
+            <ExpenseSearchInput
+              placeholder="Search (3+ letters)…"
               defaultValue={sp.q}
               className="w-full min-w-0"
             />
