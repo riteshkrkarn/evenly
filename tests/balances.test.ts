@@ -138,6 +138,21 @@ describe("computePairwiseDebts", () => {
       expect(Math.round(pairNet * 100)).toBe(Math.round((net.get(id) ?? 0) * 100));
     }
   });
+  it("preserves net balances for many small payer and split combinations", () => {
+    for (let total = 1; total <= 12; total++) {
+      for (let firstPayer = 0; firstPayer <= total; firstPayer++) {
+        for (let firstShare = 0; firstShare <= total; firstShare++) {
+          const expenses = [{ currency: "INR", payers: [{ userId: "a", amount: firstPayer / 100 }, { userId: "b", amount: (total - firstPayer) / 100 }], splits: [{ userId: "a", amount: firstShare / 100 }, { userId: "c", amount: (total - firstShare) / 100 }] }];
+          const net = computeNetBalances(expenses, []).get("INR")!;
+          const debts = computePairwiseDebts(expenses, []).get("INR") ?? [];
+          for (const id of ["a", "b", "c"]) {
+            const actual = debts.reduce((sum, d) => sum + (d.toUserId === id ? Math.round(d.amount * 100) : 0) - (d.fromUserId === id ? Math.round(d.amount * 100) : 0), 0);
+            expect(actual).toBe(Math.round((net.get(id) ?? 0) * 100));
+          }
+        }
+      }
+    }
+  });
   it("keeps both sides when a user owes one person and is owed by another", () => {
     const pairwise = computePairwiseDebts(
       [
