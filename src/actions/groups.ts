@@ -24,6 +24,7 @@ import {
 } from "@/lib/group-data";
 import { createId } from "@/lib/id";
 import { CURRENCIES, MAX_GROUP_MEMBERS } from "@/lib/utils";
+import { hasDebtCycle } from "@/lib/balances";
 
 export async function createGroupAction(
   _prev: ActionResult,
@@ -299,10 +300,18 @@ export async function updateGroupSettingsAction(
     return { error: "Invalid currency." };
   }
 
+  const group = await getGroupOrThrow(groupId);
+  if (group.simplifyDebts && !simplifyDebts) {
+    const balances = await getGroupBalances(groupId);
+    if (balances.some((balance) => hasDebtCycle(balance.pairwiseDebts))) {
+      return { error: "Debt simplification cannot be turned off while recorded payments create a circular balance." };
+    }
+  }
+
   await db
     .update(groups)
     .set({
-      name: name || (await getGroupOrThrow(groupId)).name,
+      name: name || group.name,
       coverAvatarId: Math.min(5, Math.max(1, coverAvatarId || 1)),
       currency,
       simplifyDebts,

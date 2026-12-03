@@ -4,6 +4,7 @@ import {
   computePairwiseDebts,
   simplifyDebts,
   summarizeBalances,
+  hasDebtCycle,
 } from "@/lib/balances";
 import { computeSplits, validatePayers } from "@/lib/split-validator";
 import { safeNextPath, validatePassword } from "@/lib/security";
@@ -77,6 +78,15 @@ describe("validatePayers", () => {
 });
 
 describe("simplifyDebts", () => {
+  it("detects circular direct debts left by a simplified payment", () => {
+    const debts = [
+      { fromUserId: "a", toUserId: "b", amount: 20, currency: "INR" },
+      { fromUserId: "b", toUserId: "c", amount: 20, currency: "INR" },
+      { fromUserId: "c", toUserId: "a", amount: 20, currency: "INR" },
+    ];
+    expect(hasDebtCycle(debts)).toBe(true);
+    expect(hasDebtCycle(debts.slice(0, 2))).toBe(false);
+  });
   it("reduces A->B and B->C into A->C", () => {
     const net = computeNetBalances(
       [

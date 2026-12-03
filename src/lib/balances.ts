@@ -7,6 +7,23 @@ export type LedgerEntry = {
   currency: string;
 };
 
+export function hasDebtCycle(debts: LedgerEntry[]): boolean {
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const edges = new Map<string, string[]>();
+  for (const debt of debts) edges.set(debt.fromUserId, [...(edges.get(debt.fromUserId) ?? []), debt.toUserId]);
+  function visit(id: string): boolean {
+    if (visiting.has(id)) return true;
+    if (visited.has(id)) return false;
+    visiting.add(id);
+    for (const next of edges.get(id) ?? []) if (visit(next)) return true;
+    visiting.delete(id);
+    visited.add(id);
+    return false;
+  }
+  return [...edges.keys()].some(visit);
+}
+
 /** Net balance per user: positive = others owe them, negative = they owe others */
 export function computeNetBalances(
   expenses: Array<{
