@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { friendships, users } from "@/db/schema";
 import { createNotification } from "@/lib/group-data";
 import { createId } from "@/lib/id";
+import { checkRateLimit } from "@/lib/security";
 
 function orderedPair(a: string, b: string) {
   return a < b ? ([a, b] as const) : ([b, a] as const);
@@ -21,12 +22,16 @@ export async function addFriendAction(
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
 
+  const rate = await checkRateLimit(`friend-invite:${session.user.id}`, 20);
+  if (!rate.ok) return { error: "Too many requests. Please try again later." };
+  const response = { success: "If the account is eligible, a friend request has been sent." };
+
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const friend = await db.select().from(users).where(eq(users.email, email)).get();
   if (!friend) {
-    return { error: "No registered user with that email. They need an account first." };
+    return response;
   }
-  if (friend.id === session.user.id) return { error: "You cannot add yourself." };
+  if (friend.id === session.user.id) return response;
 
   const [userAId, userBId] = orderedPair(session.user.id, friend.id);
   const existing = await db
@@ -38,10 +43,10 @@ export async function addFriendAction(
     .get();
 
   if (existing && !existing.deletedAt && existing.status === "ACCEPTED") {
-    return { error: "Already friends." };
+    return response;
   }
   if (existing && !existing.deletedAt && existing.status === "PENDING") {
-    return { error: "Friend request already pending." };
+    return response;
   }
 
   let friendshipId: string;
@@ -79,7 +84,7 @@ export async function addFriendAction(
 
   revalidatePath("/friends");
   revalidatePath("/dashboard");
-  return { success: `Friend request sent to ${friend.name}.` };
+  return response;
 }
 
 export async function acceptFriendRequestAction(friendshipId: string) {
